@@ -11,6 +11,7 @@ while a kit uses them: app/lcard.c)."""
 import os
 
 if os.environ.get("LOOM_CARD") == "1":
+    print("usb_audio_out = false")  # SD has a separate RAM budget and keeps its original USB layout.
     print('name = "loom-card"')
     print('id_prefix = "FM-1_16"')
     print('usb_product = "LOOM-8 SD FM-1"')

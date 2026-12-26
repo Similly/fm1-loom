@@ -41,6 +41,12 @@ RAM_FAR = {
         "grp_oct", "is_perc", "is_slice", "locks_tick", "midi", "players_follow_par", "plp_index", "s_pp",
         "seq_advance", "seq_bar_six", "seq_song_six", "seq_step_q8", "ts_halves"],
 }
+# Make space for the USB playback ring on the standard model only. These routines
+# stay in flash, with the regular crossing pass handling calls from RAM.
+if os.environ.get("LOOM_CARD") != "1":
+    RAM_FAR["dsp/drumline.c"].remove("drumline_render_kick")
+    RAM_FAR["seq/seq.c"].remove("seq_advance")
+
 CARD_ONLY = {"cs_cost"}                    # (the SD build's: the standard one has none)
 LEVEL = {None: "-Oz", "seq/pattern.c": "-Os", "seq/seq.c": "-Os"}   # (fm1.toml unity_opt, os; the others -O2)
 

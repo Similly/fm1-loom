@@ -91,6 +91,8 @@ if [ -f build/host/dsp_hash.ref ]; then
 else
     echo "  skip dsp-hash (no reference: tests/host/dsp_hash.sh save, before a change)"
 fi
+# The hardware USB stack in the standard build's 10-in, 2-out configuration.
+run usb-monitor sh -c "$CC -std=c11 -O2 -w -Ibase/bsp/chip -Ibase/bsp/boards/fm1 tests/host/usb_monitor_test.c -o $OUT/usb-monitor && $OUT/usb-monitor"
 # the update path, against LOOM-8's package (fm1-base's tests; ./build.sh first)
 if [ -f $B/loom.fwsc ]; then
     run ota-entry sh -c "$CC -w -o $OUT/ota_test base/tests/ota_test.c && $OUT/ota_test $B/loom.fwsc"
@@ -138,6 +140,7 @@ else
 fi
 # the USB audio input's ten channels as usbtracks.xy recorded them: the tracks in their own, at their level, before their pan
 run usb-channels "$PY" tests/usbtracks_check.py "$B/scenarios/usbtracks"
+run usb-return-audio "$PY" tests/host/usb_monitor_audio.py $B/host/loom_host "$B/scenarios/usb_monitor_audio"
 # the slice engine's picture with a sample's own slice points (customslice.xy's screenshots): the cuts on the stored points
 run custom-slice-picture "$PY" tests/customslice_check.py "$B/scenarios/customslice"
 # the Slices page: the slice a key selects is the one heard, held keys always end; its picture, and Engine's, as the

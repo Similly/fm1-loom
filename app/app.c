@@ -78,6 +78,9 @@ static uint8_t boot_none;                           /* the flash had no project 
 #endif
 void app_init(void)
 {
+#if FM1B_UAC_OUT && !defined(PLAT_WEB)
+    set_return_level(RETURN_STEPS / 2);
+#endif
 #ifndef PLAT_HOST
     plat_loom_init();
     if (plat_cache_ram()->status != PLAT_CR_OK)    /* its test failed: the objects there (app.h LOOM_CR) are not RAM.

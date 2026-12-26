@@ -5036,6 +5036,9 @@ static void list_change_do(int32_t e)
             }
     }
     switch (id) {
+#if FM1B_UAC_OUT && !defined(PLAT_WEB)
+    case A_USB_RETURN: set_return_level(return_level + d); break;
+#endif
     case A_ENGINE: ui.pick_engine = (uint8_t)eg_step(ui.pick_engine, d); break;
     case A_ROTATE: case A_SHIFT: {               /* how far: never 0 (left / down past 1 goes to -1) */
         int8_t *v = id == A_ROTATE ? &ui.pick_rot : &ui.pick_shift;

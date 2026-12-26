@@ -491,6 +491,9 @@ enum { A_CLEAR_NOTES, A_CLEAR_LOCKS, A_CLEAR_BOTH, A_COPY_PAT, A_PASTE_PAT, A_DU
 #if FM1B_MAPPS
        A_REC_SAMPLE,                                /* (LOOM-8 SD: the sampler m-app, and back: ui.c sampler_open) */
 #endif
+#if FM1B_UAC_OUT && !defined(PLAT_WEB)
+       A_USB_RETURN,
+#endif
        NACTIONS };   /* (A_ME_*: the mod envelopes' rows,
                                                      * set as A_SLOT_X* are) */   /* (A_SLOT_X*: a slot page's
                                                      * extras; A_GO_FX*: Sends' way to GLO's FX I, FX II) */
@@ -507,6 +510,11 @@ static int pick_sets(int a)
 #else
 #define PS_CARD(w) 0u
 #endif
+#if FM1B_UAC_OUT && !defined(PLAT_WEB)
+#define PS_RETURN(w) PS_BIT(A_USB_RETURN, w)
+#else
+#define PS_RETURN(w) 0u
+#endif
 #define PS_WORD(w) ( \
     PS_BIT(A_FOLLOW, w) | PS_BIT(A_USB_AUDIO, w) | PS_BIT(A_COUNT_IN, w) | PS_BIT(A_THEME, w) | \
     PS_BIT(A_LARGE_TYPE, w) | PS_BIT(A_PLAYMODE, w) | PS_BIT(A_FTYPE, w) | PS_BIT(A_FX_HP, w) | \
@@ -522,9 +530,10 @@ static int pick_sets(int a)
     PS_BIT(A_SLOT_X4, w) | PS_BIT(A_ME_TGT1, w) | PS_BIT(A_ME_SUS1, w) | PS_BIT(A_ME_LOOP1, w) | \
     PS_BIT(A_ME_TGT2, w) | PS_BIT(A_ME_SUS2, w) | PS_BIT(A_ME_LOOP2, w) | PS_BIT(A_KNOTE, w) | PS_BIT(A_SYNC, w) | \
     PS_BIT(A_CUT, w) | PS_BIT(A_BT_AUDIO, w) | PS_BIT(A_BT_MIDI, w) | \
-    PS_CARD(w))
+    PS_CARD(w) | PS_RETURN(w))
     static const uint32_t M[5] = {PS_WORD(0), PS_WORD(1), PS_WORD(2), PS_WORD(3), PS_WORD(4)};
 #undef PS_WORD
+#undef PS_RETURN
 #undef PS_CARD
 #undef PS_BIT
     return (unsigned)a < NACTIONS && (M[(unsigned)a >> 5] >> (a & 31) & 1u);
@@ -1468,7 +1477,7 @@ static int tp_page_param(int p, int k, int trk)
 }
 
 /* a pen for smooth curves: pen_to draws an anti-aliased line from the last point (pen_up lifts it) */
-/* bands taller than the canvas (app.h APP_CANVAS_PX: 40 rows) draw in strips: the band's rows r0 .. r0 + CV_ROWS - 1, the
+/* bands taller than the canvas (app.h APP_CANVAS_PX) draw in strips: the band's rows r0 .. r0 + CV_ROWS - 1, the
  * drawing as it would be on the whole band (cv_oy: the offset; cv_y0, cv_y1: the strip's rows), sent to its own rows */
 #define CV_ROWS ((int32_t)(APP_CANVAS_PX / 240u))
 static void strip_begin(int32_t band_h, int32_t r0, uint16_t bg)
@@ -3841,6 +3850,7 @@ static void enc_line(char *t)
     }
 }
 #define BOT_LH 16
+_Static_assert(CV_ROWS >= 2 * BOT_LH, "canvas must fit a two-line hint");
 #define BOT_PH 15
 #define BOT_PAD 3
 #define BOT_PAD_E 5
@@ -4893,6 +4903,16 @@ static void list_glo_page(int p)
     }
 }
 /* SETTINGS and its submenus: the FM-1's own settings (project.c DEV_BITS: kept across projects) */
+#if FM1B_UAC_OUT && !defined(PLAT_WEB)
+/* Session level in 5% steps. Never store it in a project's recording settings. */
+enum { RETURN_STEPS = 20 };
+static uint8_t return_level;
+static void set_return_level(int level)
+{
+    return_level = (uint8_t)clampi(level, 0, RETURN_STEPS);
+    plat_usb_play_gain((return_level * 4096u + RETURN_STEPS / 2u) / RETURN_STEPS);
+}
+#endif
 static void list_settings(int sm)
 {
     char t[24];                                      /* (list_add copies a value) */
@@ -4915,6 +4935,10 @@ static void list_settings(int sm)
         list_pick(A_USB_AUDIO, USBA_NAME[proj.usb_full < 3u ? proj.usb_full : 0u]);
         for (int i = 0; i < (DEBUG_BUILD ? 4 : 3); i++)
             list_menu(SM_NAME[SMS[i]], 0, SMS[i]);
+#if FM1B_UAC_OUT && !defined(PLAT_WEB)
+        s_cat(num_i(return_level * (100 / RETURN_STEPS), t), "%");
+        list_pick(A_USB_RETURN, return_level ? t : "mute");
+#endif
         list_add("VERSION " APP_VERSION, 0, LK_NOTE, 0);
         break;
     }

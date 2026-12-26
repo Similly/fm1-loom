@@ -1197,6 +1197,7 @@ def header():
     core_refs = [(sym, intern(s, 0)) for sym, s in STRS_CORE]
     card_refs = [(sym, intern(s, 1)) for sym, s in STRS_CARD]
     opt_refs = [(sym, intern(s, 2)) for sym, s in STRS_OPT]
+    return_ref = intern("USB RETURN", 0)
     act_drv_ref = intern(ACTION_USB_DRIVE, 2)
 
     # Sort single strings longest-first within each tier to maximize suffix sharing & LZ match quality!
@@ -1329,6 +1330,9 @@ def header():
         "#endif",
         "#if FM1B_MAPPS",
         f"    {ref_expr(dict(card_refs)['S_RECORD_SAMPLE'])},",
+        "#endif",
+        "#if FM1B_UAC_OUT && !defined(PLAT_WEB)",
+        f"    {ref_expr(return_ref)},",
         "#endif",
         "};",
         "static const uint16_t ABOUT_OFF[] = {",

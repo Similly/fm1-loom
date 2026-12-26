@@ -1335,6 +1335,10 @@ You can also reach each track's main knobs directly on its channel. For the list
 
 While you record, the CCs you send are recorded onto the track's steps.
 
+### Play USB audio through the FM-1 (USB monitor branch)
+
+On standard LOOM-8, connect the phone or computer as the USB host and leave USB PORT on standard. Turn BT AUDIO off. Adjust USB RETURN in SETTINGS with ALGORITHM. It starts at 50% on every boot. MASTER controls the combined headphone level. USB recordings contain only the FM-1. See [the installation guide](USB-MONITOR.md).
+
 ### Record over USB
 
 On your computer, the FM-1 is also an audio input with ten channels. Channels 1 and 2 are the mix, and 3 to 10 are tracks 1 to 8, each with its own effects but without the sends and the master.
@@ -1553,6 +1557,7 @@ Press **GLO**, press **SEL** and choose SETTINGS. These belong to the FM-1, so t
 | BT MIDI | **on**, off | Bluetooth MIDI |
 | BT AUDIO | on, **off** | Sound over Bluetooth |
 | USB AUDIO | **follows volume**, full level, stereo | The level when you record over USB |
+| USB RETURN | mute to 100%, **50%** | Playback from the phone or computer, standard USB monitor build only |
 | CLOCK | internal, send, **receive** | Who keeps time |
 | NOTES OUT | **on**, off | Sends the tracks' notes |
 | SYNC | **auto**, -20 to +150 ms | How far ahead of the incoming clock LOOM-8 plays |

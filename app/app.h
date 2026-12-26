@@ -24,10 +24,16 @@ extern const int16_t SYNC_MS[16];
                                          * each rendered as two 256-frame calls, which is what the simulator always did */
 #define FM1B_UAC_DEEP 1                 /* the USB audio input a half deeper: a song's busy blocks take most of their
                                          * time, which ran fm1-base's ring dry (holds in a recording; base/device/unity.c) */
+#if FM1B_SD
 #define APP_CANVAS_PX (240u * 40u)      /* a third of the main band (240 x 120): taller bands draw in strips (pages.c
                                          * strip_begin). 60 rows until 2026-12-22: the 9.6 KB are the engine's code
                                          * now (tools/ram_far.py), which gives the main loop, the drawing too, more time
                                          * than the third strip takes */
+#else
+/* Stereo USB playback needs an 8 KiB ring. Save 3840 bytes by drawing the same screen in
+ * smaller strips. The two-line hint at the bottom still needs 2 x 16 rows in one pass. */
+#define APP_CANVAS_PX (240u * 32u)
+#endif
 #define APP_SYS_TEXT                    /* fm1-base's own screens (crash, update, restore, calibration) in LOOM-8's faces:
                                          * gfx_loom.c app_sys_*; fm1-base's are then not linked (18 KB) */
 

@@ -1,0 +1,30 @@
+# The monitor level belongs to the session. USB AUDIO controls recording independently.
+wait 300
+expect usb_play_gain 2048
+tap GLO
+tap SEL
+row USB RETURN
+wait 100
+rowval USB RETURN = 50%
+shot usb_return.png
+turn ALGO 1
+wait 100
+expect usb_play_gain 2253
+rowval USB RETURN = 55%
+turn ALGO 20
+wait 100
+expect usb_play_gain 4096
+rowval USB RETURN = 100%
+turn ALGO -24
+wait 100
+expect usb_play_gain 0
+rowval USB RETURN = mute
+row USB AUDIO
+turn ALGO 1
+wait 100
+expect usb_audio_full 1
+expect usb_play_gain 0
+tap HOME
+reboot
+wait 300
+expect usb_play_gain 2048

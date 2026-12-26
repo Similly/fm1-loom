@@ -896,6 +896,9 @@ static void cuts_sweep(void)
 #if FM1B_MAPPS
                                   A_REC_SAMPLE,
 #endif
+#if FM1B_UAC_OUT && !defined(PLAT_WEB)
+                                  A_USB_RETURN,
+#endif
     };
     cuts_t c[NTRK];
     int done = 0, locks = 0;
