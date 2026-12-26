@@ -20,6 +20,12 @@ Für den Rückweg zur Standardfirmware sichere deine Daten erneut und verwende d
 - Für den gemeinsamen Start stellst du am FM-1 **CLOCK** auf **send**, aktivierst die Clock unter **Pads** im Companion und drückst am FM-1 **PLAY**. Der USB-Audiopuffer kann einen hörbaren Versatz verursachen. Die tatsächliche Latenz am iPhone ist noch ungemessen.
 - **USB AUDIO** bestimmt die Aufnahme. Der FM-1 sendet seinen eigenen Mix auf 1–2 und die acht Spuren auf 3–10. In der Einstellung **stereo** bleiben die Einzelspuren stumm. Der Kopfhörermix mit dem iPhone wird lokal gebildet. Für einen gemeinsamen Mitschnitt musst du die iPhone-Spur separat aufnehmen oder den analogen Ausgang mitschneiden.
 
+## Spurrückmeldung für die iPhone-Pads
+
+**App → FM-1** im Companion verwendet für die aktive Instrumentenspur Kanal 16. Lass diesen Kanal frei und stelle **OTHER CHANNELS** auf **play selected**. Die Noten des Sequenzers kommen auf dem MIDI-Kanal der Spur zurück. Aktiviere am Gerät die Notenausgabe für die optische Rückmeldung. Lasse beim Wechsel der aktiven Spur gehaltene Pads vorher los.
+
+Die App abonniert die Spurauswahl pro USB-Verbindung mit `F0 7D 50 44 01 F7`. Der FM-1 antwortet beim Verbinden und bei Änderungen mit `F0 7D 50 44 02 cc F7`. Dabei ist `cc` der Kanal von 1 bis 16 oder 0 bei deaktivierter Weiterleitung.
+
 ## Technik und Prüfungen
 
 Der Standardbuild nutzt den Stereo-Rückweg von fm1-base mit 44,1 kHz und 16 Bit. Der Treiber mischt die Wiedergabe nach der Aufnahme hinzu. USB-MIDI bleibt aktiv. Für den 8-KiB-Wiedergabepuffer zeichnet die Oberfläche in 32 statt 40 Zeilen pro Durchgang. Zwei bisher in den RAM kopierte Funktionen laufen aus dem Flash. Die Speichergrenzen, der tiefe Aufnahmepuffer und die Aufteilung des Projektspeichers bleiben erhalten.

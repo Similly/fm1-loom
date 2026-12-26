@@ -721,8 +721,27 @@ static void usb_host_poll(void)
     }
 }
 #endif
+#if FM1B_UAC_OUT && !defined(PLAT_WEB)
+/* Opt-in iPhone pad feedback, scoped to this USB connection. Channel 16
+ * follows the keyboard target, whose own outgoing notes use its track channel. */
+static uint32_t pad_session;
+static uint8_t pad_last;
+static void pad_feedback(void)
+{
+    if (!pad_session || pad_session != plat_usb_session())
+        return;
+    int t = eng_midi_trk;
+    uint8_t ch = t < NTRK ? (uint8_t)(1 + tp_midi_ch(epar[t], t)) : 0;
+    uint8_t reply[] = {0xF0, 0x7D, 0x50, 0x44, 2, ch, 0xF7};
+    if (ch != pad_last && plat_sysex_room() >= sizeof reply && !plat_sysex_send(reply, sizeof reply))
+        pad_last = ch;
+}
+#endif
 void app_frame(void)
 {
+#if FM1B_UAC_OUT && !defined(PLAT_WEB)
+    pad_feedback();
+#endif
 #if LOOM_CARD
     {   /* a card stream short of frames: no drawing (the screen shares the card's bus), the input still read, for
          * CS_SCREEN_OFF_MS at most */
@@ -789,7 +808,17 @@ void app_redraw(void)
 #else
 void app_redraw(void) { ui_redraw(); }
 #endif
-int app_sysex(const uint8_t *p, uint32_t n) { return smp_frame(p, n); }
+int app_sysex(const uint8_t *p, uint32_t n)
+{
+#if FM1B_UAC_OUT && !defined(PLAT_WEB)
+    if (n == 4 && p[0] == 0x7D && p[1] == 0x50 && p[2] == 0x44 && p[3] == 1) {
+        pad_session = plat_usb_session();
+        pad_last = 255;
+        return 1;
+    }
+#endif
+    return smp_frame(p, n);
+}
 
 /* the name, the eight tracks' inks woven as threads and the version, in the default theme (pages.c THEME_BW: the splash comes
  * before the project, so before the theme picked) */
