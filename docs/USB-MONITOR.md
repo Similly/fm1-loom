@@ -1,4 +1,4 @@
-# LOOM-8 0.44-USB2 für den M-VAVE FM-1
+# LOOM-8 0.44-USB3 für den M-VAVE FM-1
 
 Dieser inoffizielle Build erweitert [LOOM-8 von Charles Vestal](https://github.com/charlesvestal/fm1-loom/tree/6629783) um Stereo-Wiedergabe über USB. Er ist für das **Standardmodell mit LOOM-8** vorgesehen. Die SD-Variante behält ihre bisherige USB-Konfiguration.
 
@@ -8,7 +8,7 @@ Dieser inoffizielle Build erweitert [LOOM-8 von Charles Vestal](https://github.c
 2. Erstelle in Chrome oder Edge ein [vollständiges Backup einschließlich Samples](https://charlesvestal.github.io/fm1-loom/backup/). Prüfe, dass die Datei gespeichert wurde. Schließe danach den Backup-Tab und andere Programme, die den FM-1 verwenden.
 3. Öffne im vorbereiteten Projektordner **Install-USB-Monitor.command** per Doppelklick. Bei einem neuen Checkout musst du zuerst das Paket wie unten beschrieben bauen. Der reguläre LOOM-8-Webinstaller installiert die Originalversion.
 4. Überprüfe das angezeigte Gerät. Bestätige mit **y** und der Eingabetaste. Lass den FM-1 bis zum Ende des Updates einschließlich Neustart und Ressourcenübertragung angeschlossen.
-5. Prüfe unter **SETTINGS**, ob **VERSION 0.44-USB2** und **USB RETURN** erscheinen. Die numerische Update-Kennung entspricht 0.44. Das Menü zeigt, welche Variante läuft.
+5. Prüfe unter **SETTINGS**, ob **VERSION 0.44-USB3** und **USB RETURN** erscheinen. Die numerische Update-Kennung entspricht 0.44. Das Menü zeigt, welche Variante läuft.
 
 Für den Rückweg zur Standardfirmware sichere deine Daten erneut und verwende den [Originalinstaller](https://charlesvestal.github.io/fm1-loom/install/). Behalte das vor dem Wechsel angelegte Backup.
 
@@ -22,7 +22,19 @@ Für den Rückweg zur Standardfirmware sichere deine Daten erneut und verwende d
 
 ## Spurrückmeldung und Instrumente
 
-Unter **Play → FM-1 → Aktiver Spur folgen** verwendet die App den jeweiligen MIDI-Kanal der gewählten Spur. Gib jeder Spur einen eigenen Kanal. Für den automatischen Bass wählst du in **Chords → Klang & Bass** eine zweite Synth-Spur. **REC + PLAY** am Gerät zeichnet das Live-Spiel auf. Aktiviere die Notenausgabe am Gerät für die optische Rückmeldung.
+Unter **Play** links auf den Instrumentennamen tippen und **FM-1 · Aktiver Spur folgen** wählen. Gib jeder Spur einen eigenen MIDI-Kanal. Die Einstellung **Follows Conductor** pro Spur am FM-1 kontrolliert, wie sich das dort gespeicherte Pattern an die Harmonie anpasst. Der zusätzliche App-Bass pausiert für geführte Spuren.
+
+### COND spielen und aufnehmen
+
+Wähle am FM-1 mit ALGORITHM nach T8 **COND**. Mit **EDIT** stellst du am Gerät Tonart, Skala und über Regler 3 die **Hear**-Spur zum Vorhören ein. Spiele auf dem iPhone eine Akkordtaste. Mit **REC + PLAY** schreibst du live auf COND, mit **REC** im Stillstand Schritt für Schritt. Eine gehaltene Taste bleibt bis zum Loslassen aktiv. Der letzte Akkord bestimmt danach weiter die Harmonie.
+
+Wenn **COND → EDIT → Follow** eine Spur als Führung hat, pausieren die COND-Steps. Das iPhone spielt dann diese Instrumentenspur per MIDI. Zum direkten Schreiben auf COND deaktiviere die Führung am FM-1. Eine feste Zielspur in der App bleibt auch bei einem Wechsel am FM-1 ausgewählt.
+
+### USB-Protokoll
+
+Die App abonniert mit `F0 7D 50 44 05 F7` die Kanal- und Instrumentenmeldungen sowie den Conductor. Die Nachricht `F0 7D 50 44 06` enthält anschließend die COND-Auswahl (0/1), Tonika (0–11), Skala gemäß BS_MAJOR bis BS_CHROMATIC, Führung und Hear (0 aus, sonst 1–8), Szene ab 1, Aufnahme (0 aus, 1 bereit, 2 live), acht Modi gemäß BM_NO bis BM_DEGREE, vier Akkordnoten (0 leer) und `F7`. Sie kommt bei Änderungen.
+
+`F0 7D 50 44 07 n1 n2 n3 n4 F7` ersetzt die gehaltenen COND-Tasten. Bis zu vier aufsteigende MIDI-Noten ab 1, rechts mit Nullen gefüllt. Vier Nullen lassen los. Nur bei gewähltem COND ohne Führung und bestehendem Abo aktiv. Der Companion wiederholt gehaltene Tasten alle 500 ms. Identische Pakete erzeugen keinen neuen Anschlag. Nach zwei Sekunden ohne Erneuerung, bei USB-Trennung oder beim Wechsel von Ziel oder Hear gibt die Firmware die Tasten frei.
 
 Die App abonniert die erweiterte Rückmeldung pro USB-Verbindung mit `F0 7D 50 44 03 F7`. Die Antwort beim Verbinden und bei Änderungen hat 39 Bytes. Nach `F0 7D 50 44 04` folgen die gewählte Spur (1–8), acht Gruppen zu je vier Bytes in Spurreihenfolge und `F7`. Jede Gruppe enthält Kanal (1–16), Engine mit Mono-Flag (Bit 6), erste Kit-Note oder Sample-Grundton und Anzahl (11 Kit-Pads, Slice-Anzahl, 1 für ein geladenes Sample, sonst 0).
 
@@ -40,10 +52,10 @@ Die Toolchain und die Abhängigkeiten stehen in [BUILDING.md](../BUILDING.md). V
 
 ```sh
 git submodule update --init --recursive
-./build.sh --release 0.44-usb2
+./build.sh --release 0.44-usb3
 mkdir -p build/usb-monitor
-cp app/build/loom-0.44-usb2.fwsc app/build/loom-0.44-usb2-res.bin build/usb-monitor/
-(cd build/usb-monitor && shasum -a 256 loom-0.44-usb2.fwsc loom-0.44-usb2-res.bin > SHA256SUMS)
+cp app/build/loom-0.44-usb3.fwsc app/build/loom-0.44-usb3-res.bin build/usb-monitor/
+(cd build/usb-monitor && shasum -a 256 loom-0.44-usb3.fwsc loom-0.44-usb3-res.bin > SHA256SUMS)
 python3 -m venv build/installer
 build/installer/bin/python -m pip install mido python-rtmidi
 ./Install-USB-Monitor.command --check

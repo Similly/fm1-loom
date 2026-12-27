@@ -754,12 +754,69 @@ static void pad_tracks(void)
         !plat_sysex_send(msg, sizeof msg))
         memcpy(pad_map, msg, sizeof msg);
 }
+/* Extended subscription. The controller sends a complete held chord, refreshed
+ * while held. A lost release, unpair or selection change cannot leave keys on. */
+static uint8_t cond_last[25], cond_keys[4], cond_usb_step, cond_hear;
+static uint32_t cond_time;
+
+static void cond_release(void)
+{
+    for (int i = 0; i < 4 && cond_keys[i]; i++) {
+        cq_put(C_BRAIN_KEY, cond_keys[i], 0, cond_hear + 1u);
+        chord_del(cond_keys[i]);
+        if (cond_usb_step && ui.rec_armed && !playing() && sel_trk() == AUX_BRAIN)
+            step_rec_key_up();
+        cond_keys[i] = 0;
+    }
+    cond_usb_step = 0;
+}
+static void cond_input(const uint8_t *notes)
+{
+    for (int i = 0; i < 4; i++)
+        if (notes[i] > 127 || (i && notes[i] && notes[i] <= notes[i-1]))
+            return;
+    if (sel_trk() != AUX_BRAIN || seq.brain_src)
+        return;
+    cond_time = plat_ms();
+    if (!memcmp(cond_keys, notes, 4))
+        return;
+    cond_release();
+    cond_usb_step = ui.rec_armed && !playing();
+    cond_hear = seq.brain_link;
+    for (int i = 0; i < 4 && notes[i]; i++) {
+        cond_keys[i] = notes[i];
+        cq_put(C_BRAIN_KEY, notes[i], 1, cond_hear + 1u);
+        chord_remember(notes[i]);
+        if (cond_usb_step)
+            step_rec_key(notes[i]);
+    }
+}
+static void cond_feedback(void)
+{
+    uint8_t msg[25] = {0xF0, 0x7D, 0x50, 0x44, 6, sel_trk() == AUX_BRAIN,
+                       seq.brain_key, seq.brain_scale, seq.brain_src, seq.brain_link, cur_scene() + 1,
+                       seq.rec && playing() ? 2 : ui.rec_armed ? 1 : 0};
+    for (int i = 0; i < NTRK; ++i)
+        msg[12+i] = is_drum(i) ? BM_NO : proj.trk[i].par[TP_BRAIN] % NBM;
+    uint32_t chord = seq.brain_chord;
+    for (int i = 0; i < 4; i++)
+        msg[20+i] = (chord >> (8*i)) & 127;
+    msg[24] = 0xF7;
+    if (memcmp(cond_last, msg, sizeof msg) && plat_sysex_room() >= sizeof msg &&
+        !plat_sysex_send(msg, sizeof msg))
+        memcpy(cond_last, msg, sizeof msg);
+}
 static void pad_feedback(void)
 {
+    if (cond_keys[0] && (pad_session != plat_usb_session() || sel_trk() != AUX_BRAIN ||
+                         seq.brain_src || seq.brain_link != cond_hear || plat_ms() - cond_time > 2000))
+        cond_release();
     if (!pad_session || pad_session != plat_usb_session())
         return;
     if (pad_details)
         pad_tracks();
+    if (pad_details == 5)
+        cond_feedback();
     int t = eng_midi_trk;
     uint8_t ch = t < NTRK ? (uint8_t)(1 + tp_midi_ch(epar[t], t)) : 0;
     uint8_t reply[] = {0xF0, 0x7D, 0x50, 0x44, 2, ch, 0xF7};
@@ -841,8 +898,16 @@ void app_redraw(void) { ui_redraw(); }
 int app_sysex(const uint8_t *p, uint32_t n)
 {
 #if FM1B_UAC_OUT && !defined(PLAT_WEB)
-    if (n == 4 && p[0] == 0x7D && p[1] == 0x50 && p[2] == 0x44 && (p[3] == 1 || p[3] == 3)) {
-        pad_details = p[3] == 3;
+    if (n >= 4 && p[0] == 0x7D && p[1] == 0x50 && p[2] == 0x44) {
+        if (n == 8 && p[3] == 7 && pad_details == 5 && pad_session && pad_session == plat_usb_session()) {
+            cond_input(p+4);
+            return 1;
+        }
+        if (n != 4 || (p[3] != 1 && p[3] != 3 && p[3] != 5))
+            return 0;
+        cond_release();
+        cond_last[0] = 0;
+        pad_details = p[3] == 1 ? 0 : p[3];
         pad_map[0] = 0;
         pad_session = plat_usb_session();
         pad_last = 255;

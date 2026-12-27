@@ -4097,7 +4097,7 @@ static void keys_let_go(seq_t *s, int t, const seq_sink_t *o)
 
 /* a key on the BRAIN track: the keys held are the chord (the lowest its root); the link track plays the key as
  * pressed */
-static void brain_key_in(seq_t *s, int note, int on, const seq_sink_t *o)
+static void brain_key_in(seq_t *s, int note, int on, int hear, const seq_sink_t *o)
 {
     if (note < 1 || note > 127)
         return;
@@ -4114,8 +4114,8 @@ static void brain_key_in(seq_t *s, int note, int on, const seq_sink_t *o)
         brain_set_root(s, n ? nt[0] : note);
         brain_set_chord(s, nt, n);    /* (one key: its diatonic triad) */
     }
-    if (s->brain_link >= 1 && s->brain_link <= NTRK)
-        key_in(s, s->brain_link - 1, note, on, 100, 1, o);
+    if (hear >= 1 && hear <= NTRK)
+        key_in(s, hear - 1, note, on, 100, 1, o);
 }
 
 /* a punch key: the bit moved to its target's octave; recorded into the PUNCH track while rec is on */
@@ -4172,7 +4172,7 @@ static void keys_play(seq_t *s, const seq_sink_t *o)
                 s->quiet = 0;
             }
             break;
-        case KQ_BRAIN: brain_key_in(s, note, on, o); break;
+        case KQ_BRAIN: brain_key_in(s, note, on, vel ? vel - 1 : s->brain_link, o); break;
         case KQ_PUNCH: punch_in(s, note, on, trk == 15 ? -1 : trk); break;
         case KQ_FLUSH: midi_flush(s, o); break;
         default: break;
@@ -5142,7 +5142,9 @@ void seq_key_all_off(seq_t *s, int trk) { key_queue(s, KQ_ALLOFF, trk, 0, 0, 0);
 void seq_pedal(seq_t *s, int trk, int on) { key_queue(s, KQ_PEDAL, trk, 0, on, 0); }
 void seq_keys_let_go(seq_t *s, int trk) { key_queue(s, KQ_LETGO, trk, 0, 0, 0); }
 void seq_midi_notes_off(seq_t *s) { key_queue(s, KQ_FLUSH, 0, 0, 0, 0); }
-void seq_brain_key(seq_t *s, int note, int on) { key_queue(s, KQ_BRAIN, AUX_BRAIN, note, on, 0); }
+/* Optional HEAR target + 1 keeps a remote release paired across routing changes. */
+void seq_brain_routed(seq_t *s, int note, int on, int route) { key_queue(s, KQ_BRAIN, AUX_BRAIN, note, on, route); }
+void seq_brain_key(seq_t *s, int note, int on) { seq_brain_routed(s, note, on, 0); }
 
 void seq_punch_key(seq_t *s, int fx, int on, int target_trk)
 {

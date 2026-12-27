@@ -1,0 +1,21 @@
+usb plug
+wait 300
+sysex F0 7D 50 44 05 F7
+turn ALGO 8
+tap EDIT
+wait 100
+param 9 e4 3
+wait 100
+expect par9.e4 3
+sysex F0 7D 50 44 07 30 34 37 00 F7
+wait 100
+expect held3 3
+param 9 e4 4
+wait 100
+expect keysheld 0
+sysex F0 7D 50 44 07 30 34 37 00 F7
+wait 100
+expect held4 3
+usb unplug
+wait 150
+expect keysheld 0

@@ -1,0 +1,42 @@
+usb plug
+wait 300
+sysex F0 7D 50 44 05 F7
+turn ALGO 8
+tap EDIT
+wait 90
+turn SELECT 2
+expect page Follow
+tapkey b2
+wait 120
+expect par9.e1 3
+sysex_out
+sysex F0 7D 50 44 07 3E 41 45 00 F7
+wait 100
+expect degree 0
+midi 92 3E 64
+midi 92 41 64
+midi 92 45 64
+wait 100
+sysex_out
+expect degree 1
+midi 82 3E 00
+midi 82 41 00
+midi 82 45 00
+tapkey b2
+wait 100
+expect par9.e1 0
+# A lost release must not remain in the chord. Held notes renew every half second.
+sysex F0 7D 50 44 07 3C 40 43 00 F7
+wait 2100
+sysex F0 7D 50 44 07 3E 41 45 00 F7
+wait 80
+expect degree 1
+turn ALGO -1
+wait 80
+turn ALGO 1
+wait 80
+sysex F0 7D 50 44 07 40 43 47 00 F7
+wait 80
+expect degree 2
+sysex F0 7D 50 44 07 00 00 00 00 F7
+wait 80
