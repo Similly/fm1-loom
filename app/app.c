@@ -725,11 +725,41 @@ static void usb_host_poll(void)
 /* Opt-in iPhone pad feedback, scoped to this USB connection. Channel 16
  * follows the keyboard target, whose own outgoing notes use its track channel. */
 static uint32_t pad_session;
-static uint8_t pad_last;
+static uint8_t pad_last, pad_details;
+static uint8_t pad_map[39];  /* SysEx header, selected track, eight track descriptions, F7 */
+static void pad_tracks(void)
+{
+    uint8_t msg[sizeof pad_map] = {0xF0, 0x7D, 0x50, 0x44, 4};
+    msg[5] = (uint8_t)(inst_trk() + 1);
+    for (int i = 0; i < NTRK; ++i) {
+        const uint8_t *par = proj.trk[i].par;
+        uint8_t *d = msg + 6 + 4*i;
+        const int engine = par[TP_ENGINE];
+        d[0] = (uint8_t)(1 + tp_midi_ch(par, i));
+        d[1] = (uint8_t)(engine | ((engine == EG_ACID || par[TP_VMODE] != VM_POLY) ? 64 : 0));
+        if (engine == EG_DRUMLINE) {
+            d[2] = (uint8_t)kit_note0(par);
+            d[3] = NDRUM;
+        } else if (engine == EG_SLICE || engine == EG_SAMPLE) {
+            const smp_t *sm = smp_get(smp_index(par));
+            if (sm) {
+                int from;
+                d[2] = sm->root;
+                d[3] = engine == EG_SLICE ? (uint8_t)sl_slices(engine_cuts_pts(i, sm, &from), par[TP_E2]) : 1;
+            }
+        }
+    }
+    msg[sizeof msg - 1] = 0xF7;
+    if (memcmp(msg, pad_map, sizeof msg) && plat_sysex_room() >= sizeof msg &&
+        !plat_sysex_send(msg, sizeof msg))
+        memcpy(pad_map, msg, sizeof msg);
+}
 static void pad_feedback(void)
 {
     if (!pad_session || pad_session != plat_usb_session())
         return;
+    if (pad_details)
+        pad_tracks();
     int t = eng_midi_trk;
     uint8_t ch = t < NTRK ? (uint8_t)(1 + tp_midi_ch(epar[t], t)) : 0;
     uint8_t reply[] = {0xF0, 0x7D, 0x50, 0x44, 2, ch, 0xF7};
@@ -811,7 +841,9 @@ void app_redraw(void) { ui_redraw(); }
 int app_sysex(const uint8_t *p, uint32_t n)
 {
 #if FM1B_UAC_OUT && !defined(PLAT_WEB)
-    if (n == 4 && p[0] == 0x7D && p[1] == 0x50 && p[2] == 0x44 && p[3] == 1) {
+    if (n == 4 && p[0] == 0x7D && p[1] == 0x50 && p[2] == 0x44 && (p[3] == 1 || p[3] == 3)) {
+        pad_details = p[3] == 3;
+        pad_map[0] = 0;
         pad_session = plat_usb_session();
         pad_last = 255;
         return 1;
