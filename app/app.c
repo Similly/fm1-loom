@@ -964,7 +964,7 @@ int app_sysex(const uint8_t *p, uint32_t n)
 {
 #if FM1B_UAC_OUT && !defined(PLAT_WEB)
     if (n >= 4 && p[0] == 0x7D && p[1] == 0x50 && p[2] == 0x44) {
-        if (((n == 10 && p[3] == 11) || (n >= 20 && p[3] == 12)) &&
+        if (((n == 10 && p[3] == 11) || (n >= 20 && (p[3] == 12 || p[3] == 14))) &&
             pad_details == 5 && pad_session && pad_session == plat_usb_session()) {
             studio_frame(p,n);
             return 1;
