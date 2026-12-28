@@ -1,4 +1,8 @@
-# LOOM-8 0.44-USB3 für den M-VAVE FM-1
+# LOOM-8 0.44-USB5 für den M-VAVE FM-1
+
+**Experimentell.** USB5 wurde im Simulator und mit den Update- und Loader-Tests geprüft. Der Praxistest am FM-1 steht aus. Nur für Standardgeräte mit LOOM-8. Vor dem Update Projekte und Samplebank extern sichern.
+
+Im [Web Studio](https://similly.github.io/loom-companion/app/) unter **Arrange → FM-1 project editor** das gespeicherte Projekt bei gestopptem Transport öffnen. USB5 enthält die Mixer-Rückmeldung und Szenenvorschau von USB4. Über USB-MIDI lassen sich Noten, COND, Song, Szenenzuweisungen, Locks und MOD bearbeiten. Jeder bestätigte Schreibvorgang speichert den gesamten aktuellen Slot einschließlich anderer Änderungen. [Anleitung](https://similly.github.io/loom-companion/app/guide.html?lang=de#editor)
 
 Dieser inoffizielle Build erweitert [LOOM-8 von Charles Vestal](https://github.com/charlesvestal/fm1-loom/tree/6629783) um Stereo-Wiedergabe über USB. Er ist für das **Standardmodell mit LOOM-8** vorgesehen. Die SD-Variante behält ihre bisherige USB-Konfiguration.
 
@@ -8,7 +12,7 @@ Dieser inoffizielle Build erweitert [LOOM-8 von Charles Vestal](https://github.c
 2. Erstelle in Chrome oder Edge ein [vollständiges Backup einschließlich Samples](https://charlesvestal.github.io/fm1-loom/backup/). Prüfe, dass die Datei gespeichert wurde. Schließe danach den Backup-Tab und andere Programme, die den FM-1 verwenden.
 3. Öffne im vorbereiteten Projektordner **Install-USB-Monitor.command** per Doppelklick. Bei einem neuen Checkout musst du zuerst das Paket wie unten beschrieben bauen. Der reguläre LOOM-8-Webinstaller installiert die Originalversion.
 4. Überprüfe das angezeigte Gerät. Bestätige mit **y** und der Eingabetaste. Lass den FM-1 bis zum Ende des Updates einschließlich Neustart und Ressourcenübertragung angeschlossen.
-5. Prüfe unter **SETTINGS**, ob **VERSION 0.44-USB3** und **USB RETURN** erscheinen. Die numerische Update-Kennung entspricht 0.44. Das Menü zeigt, welche Variante läuft.
+5. Prüfe unter **SETTINGS**, ob **VERSION 0.44-USB5** und **USB RETURN** erscheinen. Die numerische Update-Kennung entspricht 0.44. Das Menü zeigt, welche Variante läuft.
 
 Für den Rückweg zur Standardfirmware sichere deine Daten erneut und verwende den [Originalinstaller](https://charlesvestal.github.io/fm1-loom/install/). Behalte das vor dem Wechsel angelegte Backup.
 
@@ -52,10 +56,10 @@ Die Toolchain und die Abhängigkeiten stehen in [BUILDING.md](../BUILDING.md). V
 
 ```sh
 git submodule update --init --recursive
-./build.sh --release 0.44-usb3
+./build.sh --release 0.44-usb5
 mkdir -p build/usb-monitor
-cp app/build/loom-0.44-usb3.fwsc app/build/loom-0.44-usb3-res.bin build/usb-monitor/
-(cd build/usb-monitor && shasum -a 256 loom-0.44-usb3.fwsc loom-0.44-usb3-res.bin > SHA256SUMS)
+cp app/build/loom-0.44-usb5.fwsc app/build/loom-0.44-usb5-res.bin build/usb-monitor/
+(cd build/usb-monitor && shasum -a 256 loom-0.44-usb5.fwsc loom-0.44-usb5-res.bin > SHA256SUMS)
 python3 -m venv build/installer
 build/installer/bin/python -m pip install mido python-rtmidi
 ./Install-USB-Monitor.command --check

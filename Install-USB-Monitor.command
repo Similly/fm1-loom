@@ -5,7 +5,7 @@ set -eu
 cd "$(dirname "$0")"
 PY=build/installer/bin/python
 DIR=build/usb-monitor
-FW="$DIR/loom-0.44-usb3.fwsc"
+FW="$DIR/loom-0.44-usb5.fwsc"
 if [ ! -x "$PY" ] || [ ! -f "$DIR/SHA256SUMS" ]; then
     echo "Installer oder Paket fehlt. Siehe docs/USB-MONITOR.md."
     exit 1
@@ -18,7 +18,7 @@ import mido, rtmidi, fm1_install, fm1_resources
 product, _, _ = fm1_install.load_package(sys.argv[1], False)
 if product != "FM-1_10004400":
     sys.exit("Unerwartete Firmware. Installation abgebrochen.")
-print("LOOM-8 0.44-USB3 · FM-1 Standard · inoffizieller Build")
+print("LOOM-8 0.44-USB5 · FM-1 Standard · inoffizieller Build")
 PY
 case "${1:-}" in
     --check) exit 0 ;;
